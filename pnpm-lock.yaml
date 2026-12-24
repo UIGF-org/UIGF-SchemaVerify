@@ -196,7 +196,7 @@ importers:
         version: 2.58.0(vue@3.5.43(@typescript/typescript6@6.0.2))
       '@vitejs/plugin-vue':
         specifier: ^6.0.9
-        version: 6.0.9(vite@8.3.1)(vue@3.5.43(@typescript/typescript6@6.0.2))
+        version: 6.0.9(vite@8.3.3)(vue@3.5.43(@typescript/typescript6@6.0.2))
       prettier:
         specifier: ^3.9.9
         version: 3.9.9
@@ -205,7 +205,7 @@ importers:
         version: '@typescript/typescript6@6.0.2'
       vite:
         specifier: 8.3.1
-        version: 8.3.1
+        version: 8.3.3
       vue-tsc:
         specifier: ^3.3.11
         version: 3.3.11(@typescript/typescript6@6.0.2)
@@ -647,7 +647,7 @@ packages:
     engines: {node: '>=14.17'}
     hasBin: true
 
-  vite@8.3.1:
+  vite@8.3.3:
     resolution: {integrity: sha512-/bvH9E9tmCXRGp2uXY3WbOldqpTwFkbha/8ANaEQ6VkxhH60KyqLwgZq6lG2y+4uT55x9+9eUHMpQ7uGnOCKjA==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
@@ -852,7 +852,7 @@ snapshots:
     dependencies:
       '@typescript/old': typescript@6.0.3
 
-  '@vitejs/plugin-vue@6.0.9(vite@8.3.1)(vue@3.5.43(@typescript/typescript6@6.0.2))':
+  '@vitejs/plugin-vue@6.0.9(vite@8.3.3)(vue@3.5.43(@typescript/typescript6@6.0.2))':
     dependencies:
       '@rolldown/pluginutils': 1.0.1
       vite: 8.3.1
@@ -1113,7 +1113,7 @@ snapshots:
 
   typescript@6.0.3: {}
 
-  vite@8.3.1:
+  vite@8.3.3:
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
