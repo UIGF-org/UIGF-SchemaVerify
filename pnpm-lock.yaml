@@ -5,11 +5,6 @@ importers:
 
   .:
     configDependencies: {}
-    packageManagerDependencies:
-      pnpm:
-        specifier: 12.6.0
-        version: 12.6.0
-
 packages:
 
   '@pnpm/exe.android-arm64@12.6.0':
