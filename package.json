@@ -2,7 +2,7 @@
   "name": "uigf-schema-verify",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@12.6.0",
+  "packageManager": "pnpm@12.10.0",
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc && vite build",
@@ -25,7 +25,7 @@
     "@vitejs/plugin-vue": "^6.0.9",
     "prettier": "^3.9.9",
     "typescript": "npm:@typescript/typescript6@6.0.2",
-    "vite": "8.3.1",
+    "vite": "8.3.3",
     "vitest": "5.1.2",
     "vue-tsc": "^3.3.11"
   }
