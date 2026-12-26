@@ -89,7 +89,7 @@ export interface UigfV3Document {
 }
 
 export interface UigfV4Info {
-  export_timestamp: string;
+  export_timestamp: string | number;
   export_app: string;
   export_app_version: string;
   version: string;

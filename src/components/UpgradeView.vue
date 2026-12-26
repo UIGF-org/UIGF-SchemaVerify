@@ -1,94 +1,102 @@
 <template>
-  <div class="upgrade-page">
-    <header class="upgrade-header">
-      <div class="upgrade-heading">
-        <img src="/logo.png" alt="UIGF logo" />
-        <div>
-          <h1>UIGF Upgrader</h1>
-          <p>{{ t("subtitle") }}</p>
-        </div>
-      </div>
-      <div class="upgrade-header-actions">
-        <a-button type="text" @click="toggleLocale">{{
-          locale === "en" ? "中文" : "English"
-        }}</a-button>
-        <a-button type="secondary" @click="emit('back')">{{
-          t("verify")
-        }}</a-button>
-      </div>
-    </header>
-
-    <main class="upgrade-main">
-      <section class="upgrade-card upgrade-upload-card">
-        <div class="upgrade-card-heading">
+  <a-config-provider :locale="componentLocale">
+    <div class="upgrade-page">
+      <header class="upgrade-header">
+        <div class="upgrade-heading">
+          <img src="/logo.png" alt="UIGF logo" />
           <div>
-            <h2>{{ t("uploadTitle") }}</h2>
-            <p>
-              {{ t("uploadHint") }}
+            <h1>UIGF Upgrader</h1>
+            <p>{{ t("subtitle") }}</p>
+          </div>
+        </div>
+        <div class="upgrade-header-actions">
+          <a-button type="text" @click="toggleLocale">{{
+            locale === "en" ? "中文" : "English"
+          }}</a-button>
+          <a-button type="secondary" @click="emit('back')">{{
+            t("verify")
+          }}</a-button>
+        </div>
+      </header>
+
+      <main class="upgrade-main">
+        <section class="upgrade-card upgrade-upload-card">
+          <div class="upgrade-card-heading">
+            <div>
+              <h2>{{ t("uploadTitle") }}</h2>
+              <p>
+                {{ t("uploadHint") }}
+              </p>
+            </div>
+            <span class="upgrade-version-badge"
+              >{{ t("output") }} {{ outputVersion }}</span
+            >
+          </div>
+          <a-upload
+            class="upgrade-upload"
+            draggable
+            accept=".json,application/json"
+            :show-file-list="false"
+            :multiple="false"
+            :custom-request="uploadFile"
+          />
+          <p v-if="fileName" class="upgrade-file-name">{{ fileName }}</p>
+        </section>
+
+        <section
+          v-if="status !== 'idle'"
+          class="upgrade-card upgrade-result-card"
+        >
+          <a-alert :type="alertType" :title="resultTitle">
+            <template #default>
+              <p v-if="errorMessage" class="upgrade-error">
+                {{ errorMessage }}
+              </p>
+              <p v-else>{{ resultMessage }}</p>
+              <div v-if="sourceVersion" class="upgrade-meta">
+                <span>{{ t("source") }} {{ sourceVersion }}</span>
+                <span>{{ t("output") }} {{ outputVersion }}</span>
+              </div>
+              <ul v-if="warnings.length" class="upgrade-warnings">
+                <li v-for="warning in warnings" :key="warning">
+                  {{ warning }}
+                </li>
+              </ul>
+            </template>
+            <template #action>
+              <a-button
+                v-if="outputJson"
+                type="primary"
+                @click="downloadResult"
+                >{{ t("download") }}</a-button
+              >
+            </template>
+          </a-alert>
+
+          <div v-if="outputJson" class="upgrade-preview">
+            <div class="upgrade-preview-heading">
+              <h3>{{ t("preview") }}</h3>
+              <span
+                >{{ outputJson.length.toLocaleString() }}
+                {{ t("characters") }}</span
+              >
+            </div>
+            <pre>{{ previewJson }}</pre>
+            <p v-if="previewTruncated" class="upgrade-preview-note">
+              {{ t("previewTruncated") }}
             </p>
           </div>
-          <span class="upgrade-version-badge"
-            >{{ t("output") }} {{ outputVersion }}</span
-          >
-        </div>
-        <a-upload
-          class="upgrade-upload"
-          draggable
-          accept=".json,application/json"
-          :show-file-list="false"
-          :multiple="false"
-          :custom-request="uploadFile"
-        />
-        <p v-if="fileName" class="upgrade-file-name">{{ fileName }}</p>
-      </section>
-
-      <section
-        v-if="status !== 'idle'"
-        class="upgrade-card upgrade-result-card"
-      >
-        <a-alert :type="alertType" :title="resultTitle">
-          <template #default>
-            <p v-if="errorMessage" class="upgrade-error">{{ errorMessage }}</p>
-            <p v-else>{{ resultMessage }}</p>
-            <div v-if="sourceVersion" class="upgrade-meta">
-              <span>{{ t("source") }} {{ sourceVersion }}</span>
-              <span>{{ t("output") }} {{ outputVersion }}</span>
-            </div>
-            <ul v-if="warnings.length" class="upgrade-warnings">
-              <li v-for="warning in warnings" :key="warning">{{ warning }}</li>
-            </ul>
-          </template>
-          <template #action>
-            <a-button
-              v-if="outputJson"
-              type="primary"
-              @click="downloadResult"
-              >{{ t("download") }}</a-button
-            >
-          </template>
-        </a-alert>
-
-        <div v-if="outputJson" class="upgrade-preview">
-          <div class="upgrade-preview-heading">
-            <h3>{{ t("preview") }}</h3>
-            <span
-              >{{ outputJson.length.toLocaleString() }}
-              {{ t("characters") }}</span
-            >
-          </div>
-          <pre>{{ previewJson }}</pre>
-          <p v-if="previewTruncated" class="upgrade-preview-note">
-            {{ t("previewTruncated") }}
-          </p>
-        </div>
-      </section>
-    </main>
-  </div>
+        </section>
+      </main>
+    </div>
+  </a-config-provider>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import type { RequestOption, UploadRequest } from "@arco-design/web-vue";
+import enUS from "@arco-design/web-vue/es/locale/lang/en-us.js";
+import zhCN from "@arco-design/web-vue/es/locale/lang/zh-cn.js";
 import { detectAndUpgrade } from "../features/upgrade/adapter";
 
 const emit = defineEmits<{ back: [] }>();
@@ -164,6 +172,8 @@ function toggleLocale(): void {
   locale.value = locale.value === "en" ? "chs" : "en";
 }
 
+const componentLocale = computed(() => (locale.value === "chs" ? zhCN : enUS));
+
 const outputVersion = "v4.2";
 const fileName = ref("");
 const status = ref<"idle" | "processing" | "success" | "warning" | "error">(
@@ -181,6 +191,8 @@ const previewJson = computed(() => {
   const lastLine = truncated.lastIndexOf("\n");
   return `${truncated.slice(0, lastLine > 0 ? lastLine : previewLimit)}\n…`;
 });
+
+let activeOperation = 0;
 
 const alertType = computed(() => {
   if (status.value === "error") return "error" as const;
@@ -202,6 +214,7 @@ const resultMessage = computed(() => {
 });
 
 async function processFile(file: File): Promise<void> {
+  const operation = ++activeOperation;
   fileName.value = file.name;
   status.value = "processing";
   sourceVersion.value = undefined;
@@ -211,7 +224,9 @@ async function processFile(file: File): Promise<void> {
 
   try {
     const text = await file.text();
+    if (operation !== activeOperation) return;
     const result = await detectAndUpgrade(text);
+    if (operation !== activeOperation) return;
     sourceVersion.value = result.sourceVersion;
     warnings.value = result.warnings;
     if (!result.ok || result.error || result.data === undefined) {
@@ -222,6 +237,7 @@ async function processFile(file: File): Promise<void> {
     outputJson.value = JSON.stringify(result.data, null, 2);
     status.value = warnings.value.length ? "warning" : "success";
   } catch (error) {
+    if (operation !== activeOperation) return;
     status.value = "error";
     errorMessage.value = error instanceof Error ? error.message : String(error);
   }
@@ -234,6 +250,11 @@ function uploadFile(option: RequestOption): UploadRequest {
     return {};
   }
   if (!file.name.toLowerCase().endsWith(".json")) {
+    activeOperation++;
+    fileName.value = file.name;
+    sourceVersion.value = undefined;
+    warnings.value = [];
+    outputJson.value = "";
     status.value = "error";
     errorMessage.value = "Please choose a JSON file.";
     option.onError();

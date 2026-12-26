@@ -104,11 +104,23 @@ function dictionaryKeys(language: unknown): string[] {
   const value = typeof language === "string" ? language.toLowerCase() : "";
   const aliases: Record<string, string> = {
     "zh-cn": "chs",
+    "zh-tw": "chs",
     zh: "chs",
+    "de-de": "de",
+    "en-us": "en",
+    "es-es": "es",
+    "fr-fr": "fr",
+    "id-id": "id",
+    "ja-jp": "jp",
     ja: "jp",
+    "ko-kr": "kr",
     ko: "kr",
+    "pt-pt": "pt",
+    "ru-ru": "ru",
+    "th-th": "th",
+    "vi-vn": "vi",
   };
-  const primary = aliases[value] ?? value;
+  const primary = aliases[value] ?? value.split("-")[0];
   return [primary, "chs", "en"].filter(
     (key, index, keys) => key && keys.indexOf(key) === index,
   );
@@ -119,13 +131,35 @@ function itemId(
   language: unknown,
   options: UpgradeOptions,
 ): string | undefined {
-  const explicit = options.itemIdByName?.[name];
-  if (explicit !== undefined) return String(explicit);
+  if (
+    options.itemIdByName &&
+    Object.prototype.hasOwnProperty.call(options.itemIdByName, name)
+  ) {
+    return String(options.itemIdByName[name]);
+  }
   for (const key of dictionaryKeys(language)) {
-    const value = dictionaries[key]?.[name];
-    if (value !== undefined) return String(value);
+    const dictionary = dictionaries[key];
+    if (dictionary && Object.prototype.hasOwnProperty.call(dictionary, name)) {
+      return String(dictionary[name]);
+    }
   }
   return undefined;
+}
+
+type OptionalRecordFields = Pick<
+  UigfHk4eItem,
+  "count" | "name" | "item_type" | "rank_type"
+>;
+
+function preserveOptionalFields(
+  item: OptionalRecordFields,
+): OptionalRecordFields {
+  return {
+    count: item.count,
+    name: item.name,
+    item_type: item.item_type,
+    rank_type: item.rank_type,
+  };
 }
 
 function convertSrgf(
@@ -138,6 +172,7 @@ function convertSrgf(
     item_id: item.item_id,
     time: item.time,
     id: item.id,
+    ...preserveOptionalFields(item),
   }));
   return {
     info: exportInfo(options),
@@ -161,6 +196,7 @@ function convertUigf3(
     id: item.id,
     item_id: item.item_id,
     time: item.time,
+    ...preserveOptionalFields(item),
   }));
   return {
     info: exportInfo(options),
@@ -198,6 +234,7 @@ function convertUigf2(
       id: item.id,
       item_id: mappedId,
       time: item.time,
+      ...preserveOptionalFields(item),
     });
   }
   const regionTimeZone =

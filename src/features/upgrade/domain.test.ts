@@ -28,6 +28,10 @@ const uigf3 = {
       uigf_gacha_type: "301",
       gacha_type: "301",
       item_id: "1001",
+      count: "2",
+      name: "Dull Blade",
+      item_type: "Weapon",
+      rank_type: "1",
       time: "2024-01-01 00:00:00",
       id: "1",
     },
@@ -82,12 +86,49 @@ describe("upgrade domain", () => {
     expect(result.output.hk4e?.[0].list[0]).toMatchObject({
       uigf_gacha_type: "301",
       item_id: "1001",
+      count: "2",
+      name: "Dull Blade",
+      item_type: "Weapon",
+      rank_type: "1",
     });
   });
 
   it("uses the bundled item dictionary for UIGF 2.2", async () => {
     const result = await detectAndUpgrade(JSON.stringify(uigf22));
     expect(result.output.hk4e?.[0].list[0].item_id).toBe("11101");
+  });
+
+  it("normalizes regional language codes for bundled dictionaries", async () => {
+    const input = {
+      ...uigf22,
+      info: { ...uigf22.info, lang: "de-de" },
+      list: [{ ...uigf22.list[0], name: "Stumpfes Schwert" }],
+    };
+    const result = await detectAndUpgrade(JSON.stringify(input));
+    expect(result.output.hk4e?.[0].list[0].item_id).toBe("11101");
+  });
+
+  it("rejects inherited dictionary properties", async () => {
+    const input = {
+      ...uigf22,
+      list: [{ ...uigf22.list[0], name: "constructor" }],
+    };
+    await expect(detectAndUpgrade(JSON.stringify(input))).rejects.toThrow(
+      "Unable to map item ID",
+    );
+  });
+
+  it("keeps numeric timestamps on existing v4 exports", async () => {
+    const input = {
+      info: {
+        export_timestamp: 1700000000,
+        export_app: "Test",
+        export_app_version: "1.0",
+        version: "v4.2",
+      },
+    };
+    const result = await detectAndUpgrade(JSON.stringify(input));
+    expect(result.output.info.export_timestamp).toBe(1700000000);
   });
 
   it("stops when a UIGF 2.2 item cannot be mapped", async () => {
