@@ -1,0 +1,2 @@
+/verify /index.html 200
+/upgrade /index.html 200

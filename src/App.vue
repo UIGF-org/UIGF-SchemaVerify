@@ -1,19 +1,43 @@
 <template>
-  <div class="app-container">
+  <UpgradeView v-if="route === 'upgrade'" @back="navigate('/verify')" />
+  <div v-else class="app-container">
     <div class="app-title">
-      <img src="/logo.png" alt="logo" @click="toGithub()" title="前往仓库"/>
+      <img src="/logo.png" alt="logo" @click="toGithub()" title="前往仓库" />
       <span>UIGF Schema Verify Tool</span>
+      <a-button
+        class="app-nav-button"
+        type="secondary"
+        @click="navigate('/upgrade')"
+        >UIGF Upgrader</a-button
+      >
     </div>
     <div class="app-actions">
       <a-upload :show-file-list="false" :custom-request="uploadFile"></a-upload>
-      <a-button type="primary" :loading="isVerifying" :disabled="!selectedFile" @click="verify()">验证</a-button>
+      <a-button
+        type="primary"
+        :loading="isVerifying"
+        :disabled="!selectedFile"
+        @click="verify()"
+        >验证</a-button
+      >
       <a-select v-model="curSchema" style="width: 100px">
-        <a-option :value="SchemaType.UIGF">{{ SchemaType.UIGF.toUpperCase() }}</a-option>
-        <a-option :value="SchemaType.UIAF">{{ SchemaType.UIAF.toUpperCase() }}</a-option>
-        <a-option :value="SchemaType.SRGF">{{ SchemaType.SRGF.toUpperCase() }}</a-option>
+        <a-option :value="SchemaType.UIGF">{{
+          SchemaType.UIGF.toUpperCase()
+        }}</a-option>
+        <a-option :value="SchemaType.UIAF">{{
+          SchemaType.UIAF.toUpperCase()
+        }}</a-option>
+        <a-option :value="SchemaType.SRGF">{{
+          SchemaType.SRGF.toUpperCase()
+        }}</a-option>
       </a-select>
       <a-select v-model="curVersion" style="width: 100px">
-        <a-option v-for="version in schemaList[curSchema]" :key="version" :value="version">{{ version }}</a-option>
+        <a-option
+          v-for="version in schemaList[curSchema]"
+          :key="version"
+          :value="version"
+          >{{ version }}</a-option
+        >
       </a-select>
     </div>
     <div class="verify-result" v-if="verifyResult !== ''">
@@ -22,10 +46,14 @@
         <span v-if="typeof verifyResult === 'string'">{{ verifyResult }}</span>
         <ul v-else>
           <li v-for="error in verifyResult" :key="error.schemaPath">
-            <span class="error-path">{{ error.instancePath || error.schemaPath }}:&emsp;</span>
+            <span class="error-path"
+              >{{ error.instancePath || error.schemaPath }}:&emsp;</span
+            >
             <span class="error-message">{{ error.message }}</span>
-            <span style="margin-left: auto" v-if="error.instancePath!==''">
-              <a-button @click="showErrData(error)" type="text">查看错误数据</a-button>
+            <span style="margin-left: auto" v-if="error.instancePath !== ''">
+              <a-button @click="showErrData(error)" type="text"
+                >查看错误数据</a-button
+              >
             </span>
           </li>
         </ul>
@@ -35,34 +63,89 @@
       <div class="verify-item">
         <div class="verify-title">File Content</div>
         <div v-if="selectedFile" class="preview-note">
-          {{ previewFormatted ? '已格式化 · 2 空格缩进' : '原始内容' }}
-          <span v-if="previewTruncated"> · 仅显示前约 10 万字符；验证使用完整文件。</span>
+          {{ previewFormatted ? "已格式化 · 2 空格缩进" : "原始内容" }}
+          <span v-if="previewTruncated">
+            · 仅显示前约 10 万字符；验证使用完整文件。</span
+          >
         </div>
-        <JsonPreview class="verify-box" :content="filePreview" label="文件 JSON 预览"/>
+        <JsonPreview
+          class="verify-box"
+          :content="filePreview"
+          label="文件 JSON 预览"
+        />
       </div>
       <div class="verify-item">
         <div class="verify-title">
           <span>Schema</span>
         </div>
-        <JsonPreview class="verify-box" :content="curSchemaContent" label="Schema JSON"/>
+        <JsonPreview
+          class="verify-box"
+          :content="curSchemaContent"
+          label="Schema JSON"
+        />
       </div>
     </div>
-    <a-modal v-model:visible="errorDataVisible" title="错误数据" :footer="false" width="min(800px, 90vw)">
-      <a-alert type="error" class="error-data-message">{{ errorDataMessage }}</a-alert>
+    <a-modal
+      v-model:visible="errorDataVisible"
+      title="错误数据"
+      :footer="false"
+      width="min(800px, 90vw)"
+    >
+      <a-alert type="error" class="error-data-message">{{
+        errorDataMessage
+      }}</a-alert>
       <div class="error-data-path">{{ errorDataPath }}</div>
-      <JsonPreview class="verify-box error-data-box" :content="errorData" label="错误数据 JSON"/>
+      <JsonPreview
+        class="verify-box error-data-box"
+        :content="errorData"
+        label="错误数据 JSON"
+      />
     </a-modal>
   </div>
 </template>
 
 <script setup lang="ts">
-import type {ErrorObject} from "ajv";
-import {computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, shallowRef, watch} from "vue";
-import {RequestOption, UploadRequest} from "@arco-design/web-vue";
-import {getSchema, schemaList, SchemaType} from "./tools/schemaSwitch.ts";
-import type {WorkerResponse} from "./tools/verify.worker.ts";
+import type { ErrorObject } from "ajv";
+import {
+  computed,
+  defineAsyncComponent,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  shallowRef,
+  watch,
+} from "vue";
+import { RequestOption, UploadRequest } from "@arco-design/web-vue";
+import { getSchema, schemaList, SchemaType } from "./tools/schemaSwitch.ts";
+import type { WorkerResponse } from "./tools/verify.worker.ts";
 
-const JsonPreview = defineAsyncComponent(() => import('./components/JsonPreview.vue'));
+const JsonPreview = defineAsyncComponent(
+  () => import("./components/JsonPreview.vue"),
+);
+const UpgradeView = defineAsyncComponent(
+  () => import("./components/UpgradeView.vue"),
+);
+
+type AppRoute = "verify" | "upgrade";
+
+const route = ref<AppRoute>(getRoute());
+
+function getRoute(): AppRoute {
+  const path = window.location.pathname.replace(/\/+$/, "") || "/";
+  return path === "/upgrade" ? "upgrade" : "verify";
+}
+
+function navigate(path: string): void {
+  if (window.location.pathname === path) return;
+  window.history.pushState({}, "", path);
+  route.value = getRoute();
+  if (route.value === "verify") freshSchema(curSchema.value);
+}
+
+function handlePopState(): void {
+  route.value = getRoute();
+  if (route.value === "verify") freshSchema(curSchema.value);
+}
 
 let worker: Worker | undefined;
 let requestId = 0;
@@ -74,6 +157,8 @@ const curVersion = ref<string>("");
 const curSchemaContent = computed(() => JSON.stringify(schema.value, null, 2));
 
 onMounted(() => {
+  window.addEventListener("popstate", handlePopState);
+  if (route.value === "upgrade") return;
   const url = new URL(window.location.href);
   const schemaType = url.searchParams.get("schema");
   const check = [SchemaType.UIGF, SchemaType.UIAF, SchemaType.SRGF];
@@ -84,7 +169,10 @@ onMounted(() => {
 });
 
 // freshSchema
-function freshSchema(schemaType: SchemaType = curSchema.value, version: string = curVersion.value) {
+function freshSchema(
+  schemaType: SchemaType = curSchema.value,
+  version: string = curVersion.value,
+) {
   const versions = schemaList[schemaType];
   const selectedVersion = versions.includes(version) ? version : versions[0];
   curVersion.value = selectedVersion;
@@ -93,7 +181,11 @@ function freshSchema(schemaType: SchemaType = curSchema.value, version: string =
   isVerifying.value = false;
   errorDataVisible.value = false;
   verifyResult.value = "";
-  getWorker().postMessage({type: 'prepare', schemaType, version: selectedVersion});
+  getWorker().postMessage({
+    type: "prepare",
+    schemaType,
+    version: selectedVersion,
+  });
 }
 
 // 监听schema类型变化
@@ -109,9 +201,9 @@ const filePreview = ref("");
 const previewTruncated = ref(false);
 const previewFormatted = ref(false);
 const errorDataVisible = ref(false);
-const errorData = ref('');
-const errorDataPath = ref('');
-const errorDataMessage = ref('');
+const errorData = ref("");
+const errorDataPath = ref("");
+const errorDataMessage = ref("");
 const isVerifying = ref(false);
 //  验证结果
 const verifyResult = ref<string | Array<ErrorObject>>("");
@@ -124,7 +216,7 @@ const isSucceed = computed(() => {
     return false;
   }
   return !verifyResult.value.length;
-})
+});
 
 // 上传文件
 function uploadFile(option: RequestOption): UploadRequest {
@@ -133,8 +225,8 @@ function uploadFile(option: RequestOption): UploadRequest {
     option.onError();
     return {};
   }
-  if (file.name.split('.').pop() !== 'json') {
-    alert('Please upload a json file');
+  if (file.name.split(".").pop() !== "json") {
+    alert("Please upload a json file");
     option.onError();
     return {};
   }
@@ -158,23 +250,35 @@ function verify() {
   isVerifying.value = true;
   errorDataVisible.value = false;
   verifyResult.value = "";
-  currentWorker.postMessage({type: 'verify', requestId: currentRequestId, fileId, file,
-    schemaType: curSchema.value, version: curVersion.value});
+  currentWorker.postMessage({
+    type: "verify",
+    requestId: currentRequestId,
+    fileId,
+    file,
+    schemaType: curSchema.value,
+    version: curVersion.value,
+  });
 }
 
 // 显示错误数据
 function showErrData(error: ErrorObject) {
   errorDataPath.value = error.instancePath;
-  errorDataMessage.value = error.message ?? 'Verification failed';
-  worker?.postMessage({type: 'error-data', requestId, path: error.instancePath});
+  errorDataMessage.value = error.message ?? "Verification failed";
+  worker?.postMessage({
+    type: "error-data",
+    requestId,
+    path: error.instancePath,
+  });
 }
 
 function getWorker(): Worker {
   if (worker) return worker;
-  worker = new Worker(new URL('./tools/verify.worker.ts', import.meta.url), {type: 'module'});
+  worker = new Worker(new URL("./tools/verify.worker.ts", import.meta.url), {
+    type: "module",
+  });
   worker.onmessage = (event: MessageEvent<WorkerResponse>) => {
     const response = event.data;
-    if (response.type === 'preview') {
+    if (response.type === "preview") {
       if (response.fileId !== fileId) return;
       filePreview.value = response.value;
       previewTruncated.value = response.truncated;
@@ -182,39 +286,49 @@ function getWorker(): Worker {
       return;
     }
     if (response.requestId !== requestId) return;
-    if (response.type === 'error-data') {
+    if (response.type === "error-data") {
       errorData.value = response.value;
       errorDataVisible.value = true;
       return;
     }
     isVerifying.value = false;
-    verifyResult.value = response.type === 'failure'
+    verifyResult.value =
+      response.type === "failure"
         ? response.message
-        : response.valid ? 'Verification passed' : response.errors.length ? response.errors : 'Verification failed';
+        : response.valid
+          ? "Verification passed"
+          : response.errors.length
+            ? response.errors
+            : "Verification failed";
     // Give the validation result a paint before generating and rendering JSON.
     const previewFileId = fileId;
-    requestAnimationFrame(() => setTimeout(() => {
-      if (fileId === previewFileId) worker?.postMessage({type: 'preview', fileId: previewFileId});
-    }, 0));
+    requestAnimationFrame(() =>
+      setTimeout(() => {
+        if (fileId === previewFileId)
+          worker?.postMessage({ type: "preview", fileId: previewFileId });
+      }, 0),
+    );
   };
   worker.onerror = () => {
     worker?.terminate();
     worker = undefined;
     if (isVerifying.value) {
       isVerifying.value = false;
-      verifyResult.value = 'Verification failed: worker error';
+      verifyResult.value = "Verification failed: worker error";
     }
   };
   return worker;
 }
 
-onBeforeUnmount(() => worker?.terminate());
+onBeforeUnmount(() => {
+  window.removeEventListener("popstate", handlePopState);
+  worker?.terminate();
+});
 
 function toGithub(): void {
   window.open("https://github.com/UIGF-org/UIGF-SchemaVerify");
 }
 </script>
-
 
 <style lang="css" scoped>
 .app-container {
@@ -248,6 +362,10 @@ function toGithub(): void {
 .app-title span {
   font-size: 20px;
   font-weight: bold;
+}
+
+.app-nav-button {
+  margin-left: auto;
 }
 
 .app-actions {
@@ -345,10 +463,10 @@ function toGithub(): void {
 
 .error-path {
   font-weight: bold;
-  color: #D14748;
+  color: #d14748;
 }
 
 .error-message {
-  color: #EC407A;
+  color: #ec407a;
 }
 </style>
